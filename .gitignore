@@ -1,0 +1,37 @@
+# LaTeX build artifacts (project_fushi.pdf itself is tracked)
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.synctex(busy)
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Godot
+.godot/
+.import/
+*.translation
+export_credentials.cfg
+
+# Experiment output
+experiments/**/runs/
+
+# Secrets, local settings, OS
+.env
+.claude/settings.local.json
+.DS_Store
+Thumbs.db

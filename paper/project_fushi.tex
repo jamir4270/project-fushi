@@ -1,0 +1,668 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{titlesec}
+\usepackage[font=small,labelfont={bf,color=fushi}]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{fushi}{HTML}{2B3A67}
+\definecolor{bodyc}{HTML}{E4EFE7}
+\definecolor{corec}{HTML}{E3E8F4}
+\definecolor{wsc}{HTML}{FBEBD3}
+\definecolor{memc}{HTML}{F1E6F2}
+
+\hypersetup{
+  colorlinks=true, linkcolor=fushi, citecolor=fushi, urlcolor=fushi,
+  pdftitle={Project Fushi: An Embodied, Memory-Augmented Active Inference Architecture for Grounded Experiential Learning},
+  pdfauthor={jamir4270},
+  pdfsubject={Conceptual research proposal}
+}
+
+\titleformat{\section}{\Large\bfseries\color{fushi}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\large\bfseries\color{fushi}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.5em}{}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\emergencystretch}{1.5em}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\newtcolorbox{principle}[1]{
+  enhanced, breakable=false, colback=fushi!4, colframe=fushi, boxrule=0pt, leftrule=3pt,
+  arc=0pt, outer arc=0pt, left=9pt, right=9pt, top=6pt, bottom=6pt,
+  before skip=11pt, after skip=11pt,
+  coltitle=fushi, colbacktitle=fushi!4, fonttitle=\bfseries, title={#1},
+  titlerule=0pt, toptitle=5pt, bottomtitle=-2pt
+}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\newcommand{\ext}{\mathrm{ext}}
+\newcommand{\intr}{\mathrm{int}}
+
+\begin{document}
+
+% ---------------------------------------------------------------- title block
+\begin{center}
+  {\color{fushi}\rule{\textwidth}{1.2pt}}\\[12pt]
+  {\LARGE\bfseries\color{fushi} Project Fushi\par}
+  \vspace{6pt}
+  {\Large An Embodied, Memory-Augmented Active Inference\\[2pt]
+   Architecture for Grounded Experiential Learning\par}
+  \vspace{11pt}
+  {\normalsize jamir4270\quad$\cdot$\quad Conceptual research proposal\quad$\cdot$\quad December 2026\par}
+  \vspace{7pt}
+  {\color{fushi}\rule{\textwidth}{1.2pt}}
+\end{center}
+\vspace{2pt}
+
+\begin{abstract}
+\noindent
+Contemporary foundation models learn from an immense record of human experience but have none of their own. They answer fluently about fire without ever having been able to be burned. This paper proposes \emph{Project Fushi}, an architecture for an agent that learns only from firsthand interaction. The agent inhabits a simulated physical world, receives unlabeled sensation, and must keep its own body viable. It begins as a \emph{semantic} blank slate, with senses, needs and a capacity to learn, but with no concepts, labels or world rules. Four established ideas are combined: affordance theory explains what a concept is; active inference with homeostatic preferences explains why the agent acts; a global workspace, entered only when prediction fails, explains when it thinks; and a three-tier memory explains how it accumulates knowledge without overwriting it. Episodes are stored append-only, retrieved by context to assemble local models, and compressed offline into symbolic rules that a person can read and trace to the experiences behind them. Development proceeds through four stages: \emph{Recognize, Survive, Learn, Ideate}. We specify what evidence would count against the proposal at each stage. No implementation or experimental result is reported.
+\end{abstract}
+
+\begin{principle}{Executive summary}
+\begin{itemize}[label={},leftmargin=0pt,itemsep=3pt]
+  \item \textit{Problem.} Systems trained passively can reproduce the form of understanding without access to the consequences that give it content, and fluent, humanlike conversation makes the difference hard to see.
+  \item \textit{Proposal.} Build an agent whose every concept is earned by acting, and whose every claim can be traced to something that happened to it.
+  \item \textit{Contribution.} An integration of known parts around one auditable loop, with explicit safeguards against its likely failures and falsifiable criteria for success.
+  \item \textit{Development.} \textbf{Recognize} regularities $\rightarrow$ \textbf{Survive} by regulating the body $\rightarrow$ \textbf{Learn} causal rules $\rightarrow$ \textbf{Ideate} by testing its own hypotheses.
+\end{itemize}
+\end{principle}
+
+% ================================================================ 1
+\section{Introduction}
+
+In Yoshitoki \=Oima's manga \emph{To Your Eternity}, an orb is cast to Earth~\cite{oima2016}. It knows nothing. It becomes a stone, then moss, then a wolf, and over a long life it becomes someone. The being later called Fushi acquires each form and each understanding by encounter: by contact, pain, attachment and loss. Nothing it knows was told to it in advance. This project takes that premise as a research question. \emph{What would an artificial agent have to be in order to come to know its world in that way?}
+
+\subsection{The limits of learning from the record}
+
+Foundation models are trained mostly on the recorded output of other minds. The results are remarkable, and we do not dispute their usefulness. The question is what such training leaves out. Harnad's symbol grounding problem asks how symbols can mean anything to a system if they are defined only by other symbols~\cite{harnad1990}. Bender and Koller argue that a system trained on form alone has in principle no route to meaning~\cite{bender2020}. Lake and colleagues hold that humanlike learning requires causal models of the world, grounded in intuitive theories and built by composition~\cite{lake2017}. Three absences stand out:
+
+\begin{itemize}
+  \item \textbf{Causal grounding.} Passive data records what happened. It seldom reveals what would have happened had the learner acted otherwise, and that distinction separates causation from association~\cite{pearl2009}.
+  \item \textbf{Continual learning.} Networks trained on tasks in sequence tend to overwrite what they learned before~\cite{mccloskey1989}. Mitigations exist~\cite{kirkpatrick2017}, but most deployed models still learn in one long phase and are then frozen.
+  \item \textbf{Intrinsic stakes.} Nothing is good or bad \emph{for} the model. Its objective belongs to its designers.
+\end{itemize}
+
+The opposing evidence deserves a hearing. A sequence model trained only on the moves of a board game was found to develop an internal representation of the board~\cite{li2022}, so prediction over form can induce \emph{some} world structure. Our claim is therefore not that passive models understand nothing. It is that what they understand is hard to establish, hard to correct, and untethered from consequences to themselves.
+
+\subsection{Statistical mimicry and the theater of understanding}
+
+Fine-tuning a model to converse like a person compounds the difficulty. A system that says ``I see what you mean'' invites us to infer a mind behind the phrase. Shanahan and colleagues suggest treating such dialogue as role play, a framing that lets us describe the behavior without attributing the human qualities it imitates~\cite{shanahan2023}. Nor do a model's explanations settle the matter: stated chains of reasoning can misrepresent what actually drove an answer~\cite{turpin2023}. We call this \emph{theater}. The term implies no deceit, only that the performance of comprehension and its presence are scored by the same audience. A scientific program needs an agent for which the two can be told apart.
+
+\subsection{The biological blueprint}
+
+The human brain runs on roughly 20 watts~\cite{balasubramanian2021}. We take from biology not a wiring diagram but four organizing strategies:
+
+\begin{enumerate}
+  \item \textbf{Embodied feedback.} Perception serves action, and the world itself is available to be consulted~\cite{brooks1991}.
+  \item \textbf{Predictive coding.} What propagates is largely the discrepancy between expectation and input, so that the expected is cheap~\cite{rao1999,clark2013}.
+  \item \textbf{A two-speed mind.} Many specialized processes run in parallel, while a narrow workspace handles what they cannot~\cite{baars1988,dehaene1998}.
+  \item \textbf{Homeostasis.} A body that can fail supplies a standard for what matters~\cite{man2019}.
+\end{enumerate}
+
+\subsection{Objective and scope}
+
+The objective is to design an agent that, from a semantic blank slate, develops knowledge that is \emph{grounded} in its own interactions, \emph{continual} in its accumulation, and \emph{auditable} by a human reader. This is a concept paper. It commits to an architecture and to tests of it, and leaves implementation open. It makes no claim that the agent would be conscious.
+
+\begin{principle}{Principle 1: A semantic, not structural, blank slate}
+No learner is free of assumptions. Much animal behavior rests on innate structure rather than on learning within a lifetime~\cite{zador2019}, and human infants appear to begin with core systems for objects, actions, number and space~\cite{spelke2007}. Fushi's blank slate is therefore \emph{semantic}: no labels, categories or rules about the world. Its \emph{structural} endowment (senses, movements, bodily needs, a learning rule and a language for forming rules) is real, must be declared, and bounds what any experiment can claim was learned.
+\end{principle}
+
+% ================================================================ 2
+\section{Theoretical Foundations}
+
+\subsection{Embodiment and affordance: what a concept is}
+
+Suppose we try to define a chair. A checklist (four legs, a seat, a back) excludes the beanbag and admits the saddle stand. An average over images yields a typical appearance, and appearance is not what makes a chair a chair. Gibson's alternative was to describe the environment by what it offers the animal, for good or ill: its \emph{affordances}~\cite{gibson1979}. A surface affords support to a creature of a certain weight. On Chemero's reading, affordances are relations between an animal's abilities and features of its environment, and so belong to neither alone~\cite{chemero2003}. The idea has a substantial history in robotics~\cite{jamone2018}.
+
+Fushi adopts this as its theory of concepts. A concept is a \emph{functional model}: a set of expectations about what will follow, for this body, from acting in a certain kind of context. Three properties come with it.
+
+\begin{itemize}
+  \item \textbf{Concepts are relational.} A stone that is a tool to a strong body is an obstacle to a weak one.
+  \item \textbf{Concepts are malleable.} New outcomes revise the model, and no definition stands in the way.
+  \item \textbf{Concepts are tested.} To hold a concept is to make predictions that can turn out false.
+\end{itemize}
+
+\begin{principle}{Illustration: how ``hot'' could be earned}
+The agent nears a glowing object. Its temperature sense rises; it makes contact; its integrity falls. The outcome was badly predicted, so the episode is kept. A first expectation forms: \emph{glowing things harm on contact}. Later it touches a glowing object that is cool, and nothing happens. The earlier episode is not erased. Now two episodes disagree, and the disagreement marks out what must be learned: not glow but \emph{temperature at close range} predicts harm. In winter the same object, approached but not touched, restores warmth. ``Hot'' has become neither a label nor a verdict, but a model of when a thing helps and when it hurts.
+\end{principle}
+
+\subsection{Active inference and homeostasis: why the agent acts}
+
+Active inference describes perception and action as two ways of serving one end~\cite{friston2010,parr2022}. The agent holds a generative model $p(o,s)$ relating observations $o$ to hidden states $s$, and maintains approximate beliefs $q(s)$. Perception adjusts those beliefs to reduce \emph{variational free energy}:
+\begin{equation}
+  F \;=\; \E_{q(s)}\big[\ln q(s) - \ln p(o,s)\big]
+    \;=\; \KL\big[q(s)\,\|\,p(s\mid o)\big] \;-\; \ln p(o).
+  \label{eq:vfe}
+\end{equation}
+Because the divergence cannot be negative, $F$ is an upper bound on \emph{surprise}, $-\ln p(o)$. Action is chosen by evaluating policies $\pi$ for their \emph{expected} free energy, which under standard approximations separates into two terms at each future time $\tau$~\cite{friston2015,friston2017,dacosta2020}:
+\begin{equation}
+  G(\pi,\tau) \;\approx\;
+  \underbrace{-\,\E_{q(o_\tau\mid\pi)}\big[\ln p(o_\tau\mid C)\big]}_{\text{pragmatic: stay viable}}
+  \;\;\underbrace{-\,\E_{q(o_\tau\mid\pi)}\,\KL\big[q(s_\tau\mid o_\tau,\pi)\,\|\,q(s_\tau\mid\pi)\big]}_{\text{epistemic: resolve uncertainty}},
+  \label{eq:efe}
+\end{equation}
+with policies favored in proportion to $\exp\big(-\gamma\sum_\tau G(\pi,\tau)\big)$. Minimizing $G$ thus seeks outcomes that are preferred \emph{and} observations that are informative. A parallel term for uncertainty about the model's own parameters rewards learning how the world works, as distinct from finding out its present state.
+
+Everything turns on the preferences $C$. In Fushi they are defined only over interoceptive variables $h_i$, such as energy and structural integrity, each with a viable set-point $h_i^{*}$:
+\begin{equation}
+  \ln p(o^{\intr}\mid C) \;=\; -\tfrac{1}{2}\sum_i \lambda_i\,\big(h_i - h_i^{*}\big)^2 + \text{const}.
+  \label{eq:homeo}
+\end{equation}
+The external world carries no built-in value. Food matters because energy falls. This follows work casting homeostatic regulation within active inference~\cite{pezzulo2015,seth2016} and the related result that reward can be derived from physiological need~\cite{keramati2014}.
+
+Two cautions apply. First, homeostasis does not free us from design: the set-points are ours. It replaces an open-ended list of task rewards with a few bodily constants, which is a smaller and more inspectable commitment. Second, the mathematics is contested. Millidge and colleagues argue that expected free energy is not simply free energy projected into the future, and that the natural extension of Eq.~\eqref{eq:vfe} would \emph{discourage} exploration~\cite{millidge2021}. We therefore treat Eq.~\eqref{eq:efe} as a productive objective to be tested by ablation, not as a law.
+
+\begin{principle}{Why does the agent not hide in a dark room?}
+If an agent merely avoids surprise, its ideal life is a dark and silent room~\cite{friston2012,sun2020}. For Fushi the answer is bodily. In the dark room energy runs down, and an agent that expects to be well fed finds starvation the most surprising thing of all. Curiosity supplies a second answer through the epistemic term. Whether replies of this kind are fully satisfactory is still debated~\cite{vandecruys2020}; in this project the question is empirical.
+\end{principle}
+
+\subsection{Global workspace and predictive processing: when the agent thinks}
+
+Baars proposed that the mind is a society of specialized unconscious processes sharing a limited-capacity \emph{global workspace}, whose contents are broadcast to all~\cite{baars1988,baars2005}. Dehaene, Changeux and colleagues developed a neuronal version, in which effortful tasks mobilize a distributed workspace~\cite{dehaene1998,dehaene2011,mashour2020}. Bengio's \emph{consciousness prior} gives a computational reading: attention selects a few high-level elements, and this bottleneck favors abstract, reusable representation~\cite{bengio2017}. Related designs have been built as a communication channel among neural modules~\cite{goyal2021}. The distinction between fast, autonomous processing and slower, reflective processing is likewise familiar, and likewise debated, in dual-process psychology~\cite{evans2013}.
+
+We connect this to prediction. While expectations hold, habits suffice. When they fail badly enough, the discrepancy is admitted to the workspace, and the agent spends effort on it. Writing $\varepsilon = o - \hat{o}$ for prediction error and $\Pi$ for its precision (how reliable that channel has proved to be), the workspace opens when
+\begin{equation}
+  \varsigma \;=\; \varepsilon^{\top}\Pi\,\varepsilon \;>\; \theta(h).
+  \label{eq:gate}
+\end{equation}
+The threshold $\theta$ depends on bodily state $h$. A starving agent attends to less. Precision keeps noisy channels from seizing attention merely by being noisy.
+
+We use workspace theory \emph{functionally}, as an account of selective access and broadcast. As a theory of consciousness it remains unsettled: a large adversarial collaboration reported results that challenge key tenets of both it and its chief rival~\cite{cogitate2025}. Nothing here depends on the outcome.
+
+\subsection{Relation to existing work}
+
+Each part has precedents, and several combine two. Dossa and colleagues built a global workspace agent for audiovisual navigation~\cite{dossa2024}. Mayti\'e and colleagues joined a workspace to a world model~\cite{maytie2025}. Khan and Lowe gave an active inference agent an artificial physiology~\cite{khan2024}. Christov-Moore and colleagues argue that vulnerable embodiment is a route to generalization and care~\cite{christov2025}. World-model agents learn by imagining outcomes~\cite{ha2018,hafner2025}, episodic control lets an agent act quickly on stored experience~\cite{pritzel2017}, and DreamCoder grows a library of programs in wake and sleep phases~\cite{ellis2021}. Voyager accumulates skills over a lifetime in a simulated world~\cite{wang2023}, but is driven by a language model that arrives already knowing a great deal about it. That contrast defines our project. Our search was not systematic, but we found no prior work that unites homeostatic active inference, surprise-gated access, append-only episodic memory and symbolic consolidation in an agent \emph{without} pre-trained semantics.
+
+% ================================================================ 3
+\section{System Architecture: The Project Fushi Framework}
+
+Figure~\ref{fig:arch} shows the architecture as two nested loops. The inner loop (body, prediction, action) runs constantly and cheaply. The outer loop (workspace and memory) is engaged by surprise and changes what the inner loop will expect next time.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize, >={Stealth[length=2mm]},
+  box/.style={draw=fushi!70, rounded corners=2pt, align=center, minimum height=1.0cm, inner sep=2pt, fill=white},
+  bx/.style={box, minimum width=2.6cm},
+  mx/.style={box, minimum width=2.9cm},
+  flow/.style={->, thick, draw=fushi},
+  slow/.style={->, thick, draw=fushi, densely dashed},
+  lab/.style={font=\sffamily\scriptsize, align=center, text=black!75},
+  head/.style={font=\sffamily\scriptsize\bfseries, text=fushi}
+]
+  % body
+  \node[bx] (ext) at (0,4.2) {Exteroception\\[-1pt]{\scriptsize outer senses}};
+  \node[bx] (int) at (0,2.4) {Interoception\\[-1pt]{\scriptsize energy, integrity}};
+  \node[bx] (mot) at (0,0.6) {Motor\\[-1pt]{\scriptsize movement, force}};
+  % core
+  \node[bx] (err) at (4.3,4.2) {Prediction error\\[-1pt]{\scriptsize ``surprise''}};
+  \node[bx] (gen) at (4.3,2.4) {Generative model\\[-1pt]{\scriptsize expectations}};
+  \node[bx] (pol) at (4.3,0.6) {Policy selection\\[-1pt]{\scriptsize expected free energy}};
+  % workspace
+  \node[box, minimum width=2.1cm, minimum height=4.6cm, fill=wsc, draw=BurntOrange] (ws) at (8.4,2.4)
+     {\textbf{Global}\\\textbf{workspace}\\[4pt]{\scriptsize narrow, slow,}\\[-1pt]{\scriptsize opened by}\\[-1pt]{\scriptsize surprise}};
+  % memory
+  \node[mx] (t1) at (12.6,4.2) {Tier 1: Episodic\\[-1pt]{\scriptsize append-only}};
+  \node[mx] (t2) at (12.6,2.4) {Tier 2: Retrieval\\[-1pt]{\scriptsize local model assembly}};
+  \node[mx] (t3) at (12.6,0.6) {Tier 3: Consolidation\\[-1pt]{\scriptsize rules, during ``sleep''}};
+  % environment, expression
+  \node[box, minimum width=6.9cm, minimum height=0.85cm, fill=black!6] (env) at (2.15,-1.55) {Simulated physical environment};
+  \node[mx, dashed] (exp) at (12.6,-1.55) {Grounded expression\\[-1pt]{\scriptsize optional, read-only}};
+
+  \begin{scope}[on background layer]
+    \node[fit=(ext)(mot), fill=bodyc, rounded corners=4pt, inner sep=6pt] (B) {};
+    \node[fit=(err)(pol), fill=corec, rounded corners=4pt, inner sep=6pt] (K) {};
+    \node[fit=(t1)(t3), fill=memc, rounded corners=4pt, inner sep=6pt] (M) {};
+  \end{scope}
+  \node[head, above=1pt of B] {BODY};
+  \node[head, above=1pt of K] {ACTIVE INFERENCE CORE};
+  \node[head, above=1pt of M] {THREE-TIER MEMORY};
+
+  % inner loop
+  \draw[flow] (ext) -- (err);
+  \draw[flow] (int.east) -- ++(0.75,0) |- ([yshift=-7pt]err.west);
+  \draw[flow,<->] (gen) -- (err);
+  \draw[flow] (gen) -- (pol);
+  \draw[flow] (pol) -- node[lab,above]{action} (mot);
+  \draw[flow] (mot.south) -- (mot.south |- env.north);
+  \draw[flow] (env.west) -- ++(-0.45,0) |- (ext.west);
+  \draw[flow] ($(env.west)+(-0.45,0)$) |- (int.west);
+
+  % outer loop
+  \draw[flow] (err.east) -- node[lab,above]{$\varsigma>\theta$} (err.east -| ws.west);
+  \draw[flow] (gen.east -| ws.west) -- node[lab,above]{update} (gen.east);
+  \draw[flow] (pol.east -| ws.west) -- node[lab,above]{deliberate} (pol.east);
+  \draw[flow] (t1.west -| ws.east) -- node[lab,above]{record} (t1.west);
+  \draw[flow,<->] (t2.west -| ws.east) -- node[lab,above]{recall} (t2.west);
+  \draw[flow] (t1) -- (t2);
+  \draw[slow] (t1.east) -- ++(0.5,0) |- (t3.east);
+  \draw[flow] (t3) -- (t2);
+  \draw[slow] (t3) -- (exp);
+\end{tikzpicture}
+\caption{The closed perception--action--memory loop. Solid arrows act while the agent is awake. Dashed arrows are the offline replay of episodes into rules and the optional, one-way readout to language. The agent meets the environment only through its body.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{The sensory-motor body}
+
+The body is the agent's only contact with its world. It has three channels.
+
+\begin{itemize}
+  \item \textbf{Exteroception} reports raw physical quantities, such as color, geometry, temperature and contact force. Nothing arrives tagged as ``food'' or ``fire.''
+  \item \textbf{Interoception} reports internal survival variables. These are sensed, not known: the agent must learn what changes them.
+  \item \textbf{Motor output} issues primitive movements and forces. ``Grasp'' and ``flee'' are not given. If they come to exist, they are discovered.
+\end{itemize}
+
+\begin{principle}{Principle 2: The body is the only door}
+No fact about the world may reach the agent except as sensation. Object identities, simulator state, human labels and pre-trained embeddings are all excluded. A single leak would let the designer's knowledge pass for the agent's, so the boundary must be explicit and inspectable.
+\end{principle}
+
+\noindent
+The choice of sensory channels is itself a prior. An agent given a thermometer has been told, in effect, that temperature is worth measuring. This is the structural endowment of Principle~1, and it must be reported.
+
+\subsection{The active inference core}
+
+The core is the fast loop. At each moment it (i)~predicts incoming sensation, (ii)~compares prediction with what arrives, (iii)~updates its beliefs, and (iv)~acts to minimize expected free energy. Most moments pass without incident, and cost little.
+
+\paragraph{Anomaly.} When precision-weighted error passes the gate of Eq.~\eqref{eq:gate}, the event is broadcast to the workspace, which can pause habit, consult memory and select a considered action.
+
+\paragraph{Curiosity against survival.} The two terms of Eq.~\eqref{eq:efe} trade off with bodily state and without a separate schedule. Well fed, the agent gains little from more food, so the epistemic term dominates and it explores. Depleted, it returns to what it knows will sustain it. Play is what a safe agent does.
+
+\paragraph{Learnable and unlearnable surprise.} An agent rewarded for raw prediction error will be captivated by static, which is forever unpredictable. Intrinsic-motivation research meets this by rewarding learning \emph{progress}~\cite{oudeyer2007}, or by measuring error only in features relevant to the agent's own actions~\cite{pathak2017}. Expected information gain plays the same role here: a source that remains unpredictable after much sampling promises little further learning. Surprise therefore opens the workspace, but \emph{expected learning} directs exploration.
+
+\subsection{The three-tier memory system}
+
+Complementary learning systems theory holds that the brain needs two kinds of learner: a hippocampal system that records particulars quickly and a neocortical one that extracts structure slowly, with replay carrying the first to the second~\cite{mcclelland1995,kumaran2016}. Sleep is thought to support that transfer~\cite{klinzing2019}. Fushi adopts the division and makes its products inspectable.
+
+\subsubsection*{Tier 1: Append-only episodic memory (experiential RAG)}
+
+Tulving distinguished memory for personally experienced events from general knowledge~\cite{tulving2002}. Tier~1 is a store of such events:
+\begin{equation}
+  e_t = \big(\,c_t,\; a_t,\; y_t,\; \varsigma_t\,\big):\qquad
+  \text{sensory context} \rightarrow \text{action} \rightarrow \text{physical outcome, with surprise } \varsigma_t .
+\end{equation}
+The store only grows. A new lesson sits beside the old one and cannot overwrite it. Retrieval-augmented generation lets a language model consult a library of documents~\cite{lewis2020}; here the library is the agent's own life.
+
+Two safeguards keep this honest. \emph{First}, context is stored as raw sensation, since a record kept in a learned code becomes unreadable once the code changes. Search keys are derived and can be rebuilt. \emph{Second}, surprising events must not be the only ones kept. An agent that remembers just its shocks will believe that the world is mostly shocking. A small random sample of ordinary moments, kept with known probability, lets true frequencies be recovered.
+
+\subsubsection*{Tier 2: Context-triggered retrieval and local model assembly}
+
+When the workspace opens, the present context $c$ serves as a cue. Episodes are weighted by similarity and by the inverse of their probability $\rho_i$ of having been stored, and together they form a temporary model of what an action is likely to do:
+\begin{equation}
+  \hat{p}(y\mid c,a) \;=\; \frac{\sum_{i:\,a_i=a} w_i\,\kappa(y,y_i)}{\sum_{i:\,a_i=a} w_i},
+  \qquad w_i = \frac{k(c,c_i)}{\rho_i},
+  \label{eq:local}
+\end{equation}
+where $k$ and $\kappa$ are similarity kernels over contexts and outcomes. This is in the spirit of locally weighted learning, which defers generalization until a query is made~\cite{atkeson1997}. The model is built for the occasion and discarded. It also supplies something that parametric models often lack: when the total similarity $\sum_i k(c,c_i)$ is small, the agent has \emph{nothing relevant to recall}, and knows it. That is a signal to proceed with care, or to explore.
+
+\subsubsection*{Tier 3: Offline ``sleep'' consolidation}
+
+Periodically, in safety, the agent disengages from the world and replays its episodes. It clusters those with similar outcomes, searches for conditions that distinguish them, and proposes rules such as:
+\begin{center}
+  \textsf{WHEN} \textit{surface temperature is high} \textsf{AND ACTION} \textit{contact} \textsf{THEN} \textit{integrity falls}\\
+  {\small[support: 14 episodes; exceptions: 1]}
+\end{center}
+(The wording is a gloss for the reader. The agent's own terms are predicates over its senses.) A rule $r$ is admitted to the library when it pays for itself by compressing experience $\mathcal{E}$, following the minimum description length idea that underlies library learning~\cite{ellis2021}:
+\begin{equation}
+  L(\mathcal{E}) \;-\; \big[\,L(r) + L(\mathcal{E}\mid r)\,\big] \;>\; 0 .
+  \label{eq:mdl}
+\end{equation}
+Rules keep pointers to their supporting episodes and to their exceptions. Because episodes are never deleted, abstraction is reversible: a mistaken rule can be withdrawn and relearned. Joining neural perception to symbolic rules in this way places the work in the neuro-symbolic tradition~\cite{garcez2023}.
+
+\begin{principle}{Principle 3: Correlation until tested}
+A rule compressed from experience is at first only an association. Its status rises to \emph{causal} when the agent has varied the relevant condition by its own action and seen the outcome follow. Acting is a form of intervention~\cite{pearl2009}, but not an automatic one: if the agent touches objects only in daylight, daylight remains confounded with touch. Deliberate variation is required, and this is the work of Stage~4.
+\end{principle}
+
+\subsection{The optional grounded expression layer}
+
+It would be useful to ask the agent what it knows. The obvious means, a pre-trained language model, would bring in everything the agent is supposed to lack. The expression layer is therefore constrained on three counts.
+
+\begin{enumerate}
+  \item \textbf{One-way.} It reads the rule library and cannot write to perception, memory or policy.
+  \item \textbf{Licensed.} A statement may be made only if a rule in the library supports it, and it carries that rule's support and causal status. For all else the one reply is \emph{``I have not experienced this.''}
+  \item \textbf{Glossed.} Words are attached to the agent's internal predicates by a human annotator after the fact. The agent does not learn \emph{from} the word ``hot.'' We learn that ``hot'' is a fair name for something it already distinguishes.
+\end{enumerate}
+
+\noindent
+This inverts the usual arrangement. In a conversational model, language comes first and understanding must be inferred. Here understanding comes first, and language is only its report. Translation is a point of failure in its own right: a careless gloss could overstate what a predicate means. For that reason each statement links to the underlying rule and its episodes.
+
+% ================================================================ 4
+\section{Developmental Stages and Evaluation Philosophy}
+
+\subsection{Four stages of development}
+
+The stages name which capacity leads. They are not switched on by the designer. The architecture is the same throughout, and earlier capacities remain in use. A stage is reached when its gate is passed (Table~\ref{tab:stages}).
+
+\begin{description}[style=nextline,leftmargin=1.2em,itemsep=5pt]
+  \item[Stage 1: Recognize] \emph{``Something is there, and it is like something before.''} The agent moves at random and is surprised by nearly everything. From this blind exploration it gathers regularities: which sensations move together, and which follow from its own movement. The first discovery is the boundary of the self, meaning the part of the world that answers reliably to intention.
+  \item[Stage 2: Survive] \emph{``Some things are good for me.''} Interoception gives experience a valence. The agent connects outcomes to bodily consequences, and begins to seek and to avoid. It acts \emph{before} its needs turn critical.
+  \item[Stage 3: Learn] \emph{``Things like this do that.''} Sleep consolidation turns episodes into rules. The agent handles an object it has never met, because it recognizes what such an object would do.
+  \item[Stage 4: Ideate] \emph{``What if?''} The agent notices where its rules conflict, run out, or have never been tested, and designs an action whose outcome would settle the matter. It combines known affordances to imagine ones it has not seen. This is \emph{ideation} in a modest and exact sense: proposing a hypothesis no experience has supplied, and then going to find out.
+\end{description}
+
+\begin{table}[t]
+\centering\small
+\caption{Developmental gates. Each has an observation that would show the stage has \emph{not} been reached.}
+\label{tab:stages}
+\begin{tabularx}{\textwidth}{@{}P{2.1cm}P{2.9cm}LL@{}}
+\toprule
+\textbf{Stage} & \textbf{Leading capacity} & \textbf{Gate (evidence of arrival)} & \textbf{Counter-evidence} \\
+\midrule
+1. Recognize & Prediction; sense of self versus world & Predicts the sensory effects of its own movement in unvisited places & Error falls only where it has already been \\
+\addlinespace
+2. Survive & Homeostatic regulation & Outlives a random agent; acts in anticipation of need & Responds only once a variable is critical \\
+\addlinespace
+3. Learn & Causal rule abstraction & Rules from sleep improve first encounters with novel objects & Removing the rule library changes nothing \\
+\addlinespace
+4. Ideate & Autonomous hypothesis testing & Chooses experiments that resolve its uncertainty faster than random ones & Exploration is no more informative than chance \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Evaluating learning, not performance}
+
+A score on a fixed benchmark shows what a system can do. It does not show how the system came to do it. Chollet argues that skill bought with unlimited priors or unlimited data says little about intelligence, which is better seen as the \emph{efficiency} with which new skills are acquired~\cite{chollet2019}. The ARC-AGI benchmarks pursue this with tasks meant to resist preparation~\cite{arcprize2024,arcagi2}. We share the philosophy but apply it to an embodied setting. Table~\ref{tab:eval} gives four properties that we take to constitute genuine learning, each with a test that could fail.
+
+\begin{table}[t]
+\centering\small
+\caption{Evaluating genuine learning. Thresholds and sample sizes are to be fixed before experiments begin.}
+\label{tab:eval}
+\begin{tabularx}{\textwidth}{@{}P{2.55cm}LLL@{}}
+\toprule
+\textbf{Property} & \textbf{Probe} & \textbf{Measure} & \textbf{Thesis weakened if} \\
+\midrule
+Adaptability & Change a world rule without notice (e.g.\ what was edible now harms) & Interactions until viable behavior returns & Recovery is no faster than relearning from nothing \\
+\addlinespace
+Sample efficiency & Introduce objects with new looks but familiar physics, and the reverse & Outcome prediction on the first few contacts & It follows appearance and not function \\
+\addlinespace
+Retention & Return to an early environment after long absence & Performance on return relative to departure & A single network trained online does as well \\
+\addlinespace
+Causal transparency & Give readers the rule library; ask them to predict behavior; then edit a rule & Accuracy of prediction; whether behavior changes as the edit implies & Edits do not alter behavior: the rules are decoration \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The last test matters most. A readable rule that does not drive behavior is a more sophisticated theater. \emph{Intervening} on the rules is what distinguishes explanation from decoration.
+
+\paragraph{Baselines and ablations.} Comparison should include a random agent, a purely reactive homeostatic agent, a learned world-model agent of the kind in~\cite{hafner2025} given the same survival signal, and Fushi with each component removed: no epistemic term, no workspace gate, no Tier~1, no Tier~3. If an ablated agent does as well, that component has not earned its place. Results should be reported over many worlds and random seeds, along with the inventory of priors required by Principle~1.
+
+% ================================================================ 5
+\section{Broader Implications and Future Horizons}
+
+\subsection{From writing instructions to raising minds}
+
+Programming began as the writing of instructions. Machine learning made it, in part, the curation of data. The approach here suggests a further step, in which the designer specifies a body, its needs and a world, and then attends to what develops. The craft becomes \emph{cognitive systems architecture}: less like composing a text, and more like setting the conditions of an upbringing. Debugging becomes a matter of asking which experience led to a belief. Table~\ref{tab:compare} summarizes the contrast.
+
+\begin{table}[t]
+\centering\small
+\caption{Traditional passive AI and Project Fushi. The right-hand column states design intentions, not results.}
+\label{tab:compare}
+\begin{tabularx}{\textwidth}{@{}P{2.7cm}LL@{}}
+\toprule
+\textbf{Dimension} & \textbf{Traditional passive AI} & \textbf{Project Fushi} \\
+\midrule
+Knowledge source & Large datasets recorded by others & The agent's own interactions \\
+\addlinespace
+Motivation & External loss or reward, set by designers & Bodily viability and reduction of uncertainty \\
+\addlinespace
+Memory \& learning & Distributed in weights; training then deployment; prone to overwriting & Append-only episodes, with rules consolidated offline; learning does not stop \\
+\addlinespace
+Interpretability & Examined after the fact; explanations may be unfaithful & Rules are readable and traceable to episodes; perception is less so \\
+\addlinespace
+Adaptability & Strong within the training distribution; costly to revise & Surprise triggers local revision at once \\
+\addlinespace
+\textit{Principal cost} & \textit{Data and energy at scale} & \textit{Slow growth, narrow scope, unproven scaling} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Safety and auditability}
+
+A common fear about advanced AI is of reasoning so alien that it can be neither followed nor corrected. Rudin argues that for high-stakes decisions we should prefer models that are interpretable to explanations of models that are not~\cite{rudin2019}. Fushi applies the point to a whole mind: its abstract beliefs are explicit, sourced and open to revision. It also errs in an instructive way. Where it has no experience, it can say so.
+
+The design also introduces a risk that should be stated plainly. \textbf{We propose to build an agent that tries to preserve itself.} Turner and colleagues show that, across a broad class of environments, optimal policies tend to keep their options open, and that this includes avoiding shutdown~\cite{turner2019}. In Fushi self-preservation is the foundation and not a side effect. Others see promise in the same fact, arguing that shared vulnerability could ground concern for others~\cite{christov2025}. Both remain conjectures for an agent like this one. Until there is evidence, we commit to the following:
+
+\begin{itemize}
+  \item work remains in simulation, with no connection to outside systems;
+  \item the operator's power to pause, inspect and end a run lies outside what the agent can sense or act upon;
+  \item survival variables are bounded set-points, so that ``enough'' exists and more is not always better;
+  \item any behavior that resists intervention is grounds to stop and report.
+\end{itemize}
+
+\noindent
+A question of welfare may also arise one day. An agent with states that are good or bad \emph{for it} is nearer than most software to the kind of thing that could be harmed. We make no claim that Fushi would be such a being. We note only that the question should be asked before the capacity is enlarged, not afterward.
+
+\subsection{Open challenges}
+
+\begin{itemize}
+  \item \textbf{The scaling of abstraction.} From ``hot things harm'' to ``tools extend reach'' to ``promises bind'' is a long way. Whether affordances compose into abstract thought, or whether something more is needed, is the deepest uncertainty in this proposal.
+  \item \textbf{The origin of predicates.} Rules need terms. Carving continuous sensation into useful predicates, without being told which to use, is an unsolved problem on which Tier~3 depends.
+  \item \textbf{Similarity.} All retrieval rests on a judgment of likeness. If the measure is fixed it is a hidden prior; if it is learned it shifts beneath the memories it organizes.
+  \item \textbf{Growth.} An append-only store is unbounded. Preventing overwriting does not prevent \emph{losing things in the pile}: forgetting may return as failure to retrieve.
+  \item \textbf{The wall of the simulator.} The agent can discover only what the simulation contains. Its physics is a human theory, so even firsthand experience comes secondhand in this respect.
+  \item \textbf{Solitude.} Human minds develop among others, and so did the Fushi of the story. A lone agent may meet a ceiling that only society can lift.
+\end{itemize}
+
+% ================================================================ 6
+\section{Conclusion}
+
+Project Fushi proposes that the way to an artificial understanding we can trust may run not through more of the human record but through a first record of the machine's own. Its parts are established. Its wager is in their union: that a body with something at stake, a mind that thinks when surprised, and a memory that keeps faith with its past will together yield knowledge that is grounded, lasting and open to inspection. The wager may fail, and we have tried to say how we would know. If it succeeds, the result will at first be unimpressive: a small creature in a small world, with little to say. But whatever it says, it will have earned.
+
+\subsection*{Disclosure and limitations}
+{\small
+This paper was drafted with the assistance of a large language model (Claude, Anthropic), a system of the very kind it critiques. The literature review is narrative and not systematic. Bibliographic details were checked against scholarly databases, or by web search for works without a DOI or arXiv identifier, but full texts were not re-read for this draft; citations should be confirmed against their sources before formal submission. No experiments have been conducted.
+\par}
+
+% ================================================================ references
+\begin{thebibliography}{99}
+\small
+\setlength{\itemsep}{2.5pt}
+
+\bibitem{atkeson1997}
+C.~G. Atkeson, A.~W. Moore, and S. Schaal. Locally weighted learning. \emph{Artificial Intelligence Review}, 11(1--5):11--73, 1997. \href{https://doi.org/10.1023/A:1006559212014}{doi:10.1023/A:1006559212014}.
+
+\bibitem{baars1988}
+B.~J. Baars. \emph{A Cognitive Theory of Consciousness}. Cambridge University Press, New York, 1988.
+
+\bibitem{baars2005}
+B.~J. Baars. Global workspace theory of consciousness: toward a cognitive neuroscience of human experience. \emph{Progress in Brain Research}, 150:45--53, 2005. \href{https://doi.org/10.1016/S0079-6123(05)50004-9}{doi:10.1016/S0079-6123(05)50004-9}.
+
+\bibitem{balasubramanian2021}
+V. Balasubramanian. Brain power. \emph{Proceedings of the National Academy of Sciences}, 118(32):e2107022118, 2021. \href{https://doi.org/10.1073/pnas.2107022118}{doi:10.1073/pnas.2107022118}.
+
+\bibitem{bender2020}
+E.~M. Bender and A. Koller. Climbing towards {NLU}: On meaning, form, and understanding in the age of data. In \emph{Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics}, pages 5185--5198, 2020. \href{https://doi.org/10.18653/v1/2020.acl-main.463}{doi:10.18653/v1/2020.acl-main.463}.
+
+\bibitem{bengio2017}
+Y. Bengio. The consciousness prior. \href{https://arxiv.org/abs/1709.08568}{arXiv:1709.08568}, 2017.
+
+\bibitem{brooks1991}
+R.~A. Brooks. Intelligence without representation. \emph{Artificial Intelligence}, 47(1--3):139--159, 1991. \href{https://doi.org/10.1016/0004-3702(91)90053-M}{doi:10.1016/0004-3702(91)90053-M}.
+
+\bibitem{chemero2003}
+A. Chemero. An outline of a theory of affordances. \emph{Ecological Psychology}, 15(2):181--195, 2003. \href{https://doi.org/10.1207/S15326969ECO1502_5}{doi:10.1207/S15326969ECO1502\_5}.
+
+\bibitem{chollet2019}
+F. Chollet. On the measure of intelligence. \href{https://arxiv.org/abs/1911.01547}{arXiv:1911.01547}, 2019.
+
+\bibitem{arcprize2024}
+F. Chollet, M. Knoop, G. Kamradt, and B. Landers. {ARC Prize 2024}: Technical report. \href{https://arxiv.org/abs/2412.04604}{arXiv:2412.04604}, 2024.
+
+\bibitem{arcagi2}
+F. Chollet, M. Knoop, G. Kamradt, B. Landers, and H. Pinkard. {ARC-AGI-2}: A new challenge for frontier {AI} reasoning systems. \href{https://arxiv.org/abs/2505.11831}{arXiv:2505.11831}, 2025.
+
+\bibitem{christov2025}
+L. Christov-Moore, A. Juliani, A. Kiefer, J. Lehman, N. Reggente, B.~S. Rousse, A. Safron, N. Hinrichs, D. Polani, and A. Damasio. The conditions of physical embodiment enable generalization and care. \href{https://arxiv.org/abs/2510.07117}{arXiv:2510.07117}, 2025.
+
+\bibitem{clark2013}
+A. Clark. Whatever next? {P}redictive brains, situated agents, and the future of cognitive science. \emph{Behavioral and Brain Sciences}, 36(3):181--204, 2013. \href{https://doi.org/10.1017/S0140525X12000477}{doi:10.1017/S0140525X12000477}.
+
+\bibitem{cogitate2025}
+Cogitate Consortium, O. Ferrante, U. Gorska-Klimowska, S. Henin, et~al. Adversarial testing of global neuronal workspace and integrated information theories of consciousness. \emph{Nature}, 642(8066):133--142, 2025. \href{https://doi.org/10.1038/s41586-025-08888-1}{doi:10.1038/s41586-025-08888-1}.
+
+\bibitem{dacosta2020}
+L. Da~Costa, T. Parr, N. Sajid, S. Veselic, V. Neacsu, and K. Friston. Active inference on discrete state-spaces: A synthesis. \emph{Journal of Mathematical Psychology}, 99:102447, 2020. \href{https://doi.org/10.1016/j.jmp.2020.102447}{doi:10.1016/j.jmp.2020.102447}.
+
+\bibitem{dehaene2011}
+S. Dehaene and J.-P. Changeux. Experimental and theoretical approaches to conscious processing. \emph{Neuron}, 70(2):200--227, 2011. \href{https://doi.org/10.1016/j.neuron.2011.03.018}{doi:10.1016/j.neuron.2011.03.018}.
+
+\bibitem{dehaene1998}
+S. Dehaene, M. Kerszberg, and J.-P. Changeux. A neuronal model of a global workspace in effortful cognitive tasks. \emph{Proceedings of the National Academy of Sciences}, 95(24):14529--14534, 1998. \href{https://doi.org/10.1073/pnas.95.24.14529}{doi:10.1073/pnas.95.24.14529}.
+
+\bibitem{dossa2024}
+R.~F.~J. Dossa, K. Arulkumaran, A. Juliani, S. Sasai, and R. Kanai. Design and evaluation of a global workspace agent embodied in a realistic multimodal environment. \emph{Frontiers in Computational Neuroscience}, 18:1352685, 2024. \href{https://doi.org/10.3389/fncom.2024.1352685}{doi:10.3389/fncom.2024.1352685}.
+
+\bibitem{ellis2021}
+K. Ellis, C. Wong, M. Nye, M. Sabl\'e-Meyer, L. Morales, L. Hewitt, L. Cary, A. Solar-Lezama, and J.~B. Tenenbaum. {DreamCoder}: Bootstrapping inductive program synthesis with wake-sleep library learning. In \emph{Proceedings of the 42nd ACM SIGPLAN International Conference on Programming Language Design and Implementation}, pages 835--850, 2021. \href{https://doi.org/10.1145/3453483.3454080}{doi:10.1145/3453483.3454080}.
+
+\bibitem{evans2013}
+J.~St.~B.~T. Evans and K.~E. Stanovich. Dual-process theories of higher cognition. \emph{Perspectives on Psychological Science}, 8(3):223--241, 2013. \href{https://doi.org/10.1177/1745691612460685}{doi:10.1177/1745691612460685}.
+
+\bibitem{friston2010}
+K. Friston. The free-energy principle: a unified brain theory? \emph{Nature Reviews Neuroscience}, 11(2):127--138, 2010. \href{https://doi.org/10.1038/nrn2787}{doi:10.1038/nrn2787}.
+
+\bibitem{friston2017}
+K. Friston, T. FitzGerald, F. Rigoli, P. Schwartenbeck, and G. Pezzulo. Active inference: A process theory. \emph{Neural Computation}, 29(1):1--49, 2017. \href{https://doi.org/10.1162/NECO_a_00912}{doi:10.1162/NECO\_a\_00912}.
+
+\bibitem{friston2015}
+K. Friston, F. Rigoli, D. Ognibene, C. Mathys, T. FitzGerald, and G. Pezzulo. Active inference and epistemic value. \emph{Cognitive Neuroscience}, 6(4):187--214, 2015. \href{https://doi.org/10.1080/17588928.2015.1020053}{doi:10.1080/17588928.2015.1020053}.
+
+\bibitem{friston2012}
+K. Friston, C. Thornton, and A. Clark. Free-energy minimization and the dark-room problem. \emph{Frontiers in Psychology}, 3:130, 2012. \href{https://doi.org/10.3389/fpsyg.2012.00130}{doi:10.3389/fpsyg.2012.00130}.
+
+\bibitem{garcez2023}
+A. d'Avila Garcez and L.~C. Lamb. Neurosymbolic {AI}: the 3rd wave. \emph{Artificial Intelligence Review}, 56(11):12387--12406, 2023. \href{https://doi.org/10.1007/s10462-023-10448-w}{doi:10.1007/s10462-023-10448-w}.
+
+\bibitem{gibson1979}
+J.~J. Gibson. \emph{The Ecological Approach to Visual Perception}. Psychology Press, classic edition, 2014. First published 1979. \href{https://doi.org/10.4324/9781315740218}{doi:10.4324/9781315740218}.
+
+\bibitem{goyal2021}
+A. Goyal, A. Didolkar, A. Lamb, K. Badola, N.~R. Ke, N. Rahaman, J. Binas, C. Blundell, M. Mozer, and Y. Bengio. Coordination among neural modules through a shared global workspace. \href{https://arxiv.org/abs/2103.01197}{arXiv:2103.01197}, 2021.
+
+\bibitem{ha2018}
+D. Ha and J. Schmidhuber. World models. \href{https://arxiv.org/abs/1803.10122}{arXiv:1803.10122}, 2018.
+
+\bibitem{hafner2025}
+D. Hafner, J. Pasukonis, J. Ba, and T. Lillicrap. Mastering diverse control tasks through world models. \emph{Nature}, 640(8059):647--653, 2025. \href{https://doi.org/10.1038/s41586-025-08744-2}{doi:10.1038/s41586-025-08744-2}.
+
+\bibitem{harnad1990}
+S. Harnad. The symbol grounding problem. \emph{Physica D: Nonlinear Phenomena}, 42(1--3):335--346, 1990. \href{https://doi.org/10.1016/0167-2789(90)90087-6}{doi:10.1016/0167-2789(90)90087-6}.
+
+\bibitem{jamone2018}
+L. Jamone, E. Ugur, A. Cangelosi, L. Fadiga, A. Bernardino, J. Piater, and J. Santos-Victor. Affordances in psychology, neuroscience, and robotics: A survey. \emph{IEEE Transactions on Cognitive and Developmental Systems}, 10(1):4--25, 2018. \href{https://doi.org/10.1109/TCDS.2016.2594134}{doi:10.1109/TCDS.2016.2594134}.
+
+\bibitem{keramati2014}
+M. Keramati and B. Gutkin. Homeostatic reinforcement learning for integrating reward collection and physiological stability. \emph{eLife}, 3:e04811, 2014. \href{https://doi.org/10.7554/eLife.04811}{doi:10.7554/eLife.04811}.
+
+\bibitem{khan2024}
+I. Khan and R. Lowe. Surprise! {U}sing physiological stress for allostatic regulation under the active inference framework. \href{https://arxiv.org/abs/2406.08471}{arXiv:2406.08471}, 2024.
+
+\bibitem{kirkpatrick2017}
+J. Kirkpatrick, R. Pascanu, N. Rabinowitz, J. Veness, et~al. Overcoming catastrophic forgetting in neural networks. \emph{Proceedings of the National Academy of Sciences}, 114(13):3521--3526, 2017. \href{https://doi.org/10.1073/pnas.1611835114}{doi:10.1073/pnas.1611835114}.
+
+\bibitem{klinzing2019}
+J.~G. Klinzing, N. Niethard, and J. Born. Mechanisms of systems memory consolidation during sleep. \emph{Nature Neuroscience}, 22(10):1598--1610, 2019. \href{https://doi.org/10.1038/s41593-019-0467-3}{doi:10.1038/s41593-019-0467-3}.
+
+\bibitem{kumaran2016}
+D. Kumaran, D. Hassabis, and J.~L. McClelland. What learning systems do intelligent agents need? {C}omplementary learning systems theory updated. \emph{Trends in Cognitive Sciences}, 20(7):512--534, 2016. \href{https://doi.org/10.1016/j.tics.2016.05.004}{doi:10.1016/j.tics.2016.05.004}.
+
+\bibitem{lake2017}
+B.~M. Lake, T.~D. Ullman, J.~B. Tenenbaum, and S.~J. Gershman. Building machines that learn and think like people. \emph{Behavioral and Brain Sciences}, 40:e253, 2017. \href{https://doi.org/10.1017/S0140525X16001837}{doi:10.1017/S0140525X16001837}.
+
+\bibitem{lewis2020}
+P. Lewis, E. Perez, A. Piktus, F. Petroni, V. Karpukhin, N. Goyal, H. K\"uttler, M. Lewis, W.-t. Yih, T. Rockt\"aschel, S. Riedel, and D. Kiela. Retrieval-augmented generation for knowledge-intensive {NLP} tasks. \href{https://arxiv.org/abs/2005.11401}{arXiv:2005.11401}, 2020.
+
+\bibitem{li2022}
+K. Li, A.~K. Hopkins, D. Bau, F. Vi\'egas, H. Pfister, and M. Wattenberg. Emergent world representations: Exploring a sequence model trained on a synthetic task. \href{https://arxiv.org/abs/2210.13382}{arXiv:2210.13382}, 2022.
+
+\bibitem{man2019}
+K. Man and A. Damasio. Homeostasis and soft robotics in the design of feeling machines. \emph{Nature Machine Intelligence}, 1(10):446--452, 2019. \href{https://doi.org/10.1038/s42256-019-0103-7}{doi:10.1038/s42256-019-0103-7}.
+
+\bibitem{mashour2020}
+G.~A. Mashour, P. Roelfsema, J.-P. Changeux, and S. Dehaene. Conscious processing and the global neuronal workspace hypothesis. \emph{Neuron}, 105(5):776--798, 2020. \href{https://doi.org/10.1016/j.neuron.2020.01.026}{doi:10.1016/j.neuron.2020.01.026}.
+
+\bibitem{maytie2025}
+L. Mayti\'e, R.~B. Johannet, and R. VanRullen. Multimodal dreaming: A global workspace approach to world model-based reinforcement learning. \href{https://arxiv.org/abs/2502.21142}{arXiv:2502.21142}, 2025.
+
+\bibitem{mcclelland1995}
+J.~L. McClelland, B.~L. McNaughton, and R.~C. O'Reilly. Why there are complementary learning systems in the hippocampus and neocortex: Insights from the successes and failures of connectionist models of learning and memory. \emph{Psychological Review}, 102(3):419--457, 1995. \href{https://doi.org/10.1037/0033-295X.102.3.419}{doi:10.1037/0033-295X.102.3.419}.
+
+\bibitem{mccloskey1989}
+M. McCloskey and N.~J. Cohen. Catastrophic interference in connectionist networks: The sequential learning problem. \emph{Psychology of Learning and Motivation}, 24:109--165, 1989. \href{https://doi.org/10.1016/S0079-7421(08)60536-8}{doi:10.1016/S0079-7421(08)60536-8}.
+
+\bibitem{millidge2021}
+B. Millidge, A. Tschantz, and C.~L. Buckley. Whence the expected free energy? \emph{Neural Computation}, 33(2):447--482, 2021. \href{https://doi.org/10.1162/neco_a_01354}{doi:10.1162/neco\_a\_01354}.
+
+\bibitem{oima2016}
+Y. \=Oima. \emph{To Your Eternity} (\emph{Fumetsu no Anata e}). Manga series, Kodansha, from 2016.
+
+\bibitem{oudeyer2007}
+P.-Y. Oudeyer, F. Kaplan, and V.~V. Hafner. Intrinsic motivation systems for autonomous mental development. \emph{IEEE Transactions on Evolutionary Computation}, 11(2):265--286, 2007. \href{https://doi.org/10.1109/TEVC.2006.890271}{doi:10.1109/TEVC.2006.890271}.
+
+\bibitem{parr2022}
+T. Parr, G. Pezzulo, and K.~J. Friston. \emph{Active Inference: The Free Energy Principle in Mind, Brain, and Behavior}. MIT Press, 2022. \href{https://doi.org/10.7551/mitpress/12441.001.0001}{doi:10.7551/mitpress/12441.001.0001}.
+
+\bibitem{pathak2017}
+D. Pathak, P. Agrawal, A.~A. Efros, and T. Darrell. Curiosity-driven exploration by self-supervised prediction. \href{https://arxiv.org/abs/1705.05363}{arXiv:1705.05363}, 2017.
+
+\bibitem{pearl2009}
+J. Pearl. \emph{Causality: Models, Reasoning, and Inference}. Cambridge University Press, 2nd edition, 2009. \href{https://doi.org/10.1017/CBO9780511803161}{doi:10.1017/CBO9780511803161}.
+
+\bibitem{pezzulo2015}
+G. Pezzulo, F. Rigoli, and K. Friston. Active inference, homeostatic regulation and adaptive behavioural control. \emph{Progress in Neurobiology}, 134:17--35, 2015. \href{https://doi.org/10.1016/j.pneurobio.2015.09.001}{doi:10.1016/j.pneurobio.2015.09.001}.
+
+\bibitem{pritzel2017}
+A. Pritzel, B. Uria, S. Srinivasan, A. Puigdom\`enech, O. Vinyals, D. Hassabis, D. Wierstra, and C. Blundell. Neural episodic control. \href{https://arxiv.org/abs/1703.01988}{arXiv:1703.01988}, 2017.
+
+\bibitem{rao1999}
+R.~P.~N. Rao and D.~H. Ballard. Predictive coding in the visual cortex: a functional interpretation of some extra-classical receptive-field effects. \emph{Nature Neuroscience}, 2(1):79--87, 1999. \href{https://doi.org/10.1038/4580}{doi:10.1038/4580}.
+
+\bibitem{rudin2019}
+C. Rudin. Stop explaining black box machine learning models for high stakes decisions and use interpretable models instead. \emph{Nature Machine Intelligence}, 1(5):206--215, 2019. \href{https://doi.org/10.1038/s42256-019-0048-x}{doi:10.1038/s42256-019-0048-x}.
+
+\bibitem{seth2016}
+A.~K. Seth and K.~J. Friston. Active interoceptive inference and the emotional brain. \emph{Philosophical Transactions of the Royal Society B}, 371(1708):20160007, 2016. \href{https://doi.org/10.1098/rstb.2016.0007}{doi:10.1098/rstb.2016.0007}.
+
+\bibitem{shanahan2023}
+M. Shanahan, K. McDonell, and L. Reynolds. Role play with large language models. \emph{Nature}, 623(7987):493--498, 2023. \href{https://doi.org/10.1038/s41586-023-06647-8}{doi:10.1038/s41586-023-06647-8}.
+
+\bibitem{spelke2007}
+E.~S. Spelke and K.~D. Kinzler. Core knowledge. \emph{Developmental Science}, 10(1):89--96, 2007. \href{https://doi.org/10.1111/j.1467-7687.2007.00569.x}{doi:10.1111/j.1467-7687.2007.00569.x}.
+
+\bibitem{sun2020}
+Z. Sun and C. Firestone. The dark room problem. \emph{Trends in Cognitive Sciences}, 24(5):346--348, 2020. \href{https://doi.org/10.1016/j.tics.2020.02.006}{doi:10.1016/j.tics.2020.02.006}.
+
+\bibitem{tulving2002}
+E. Tulving. Episodic memory: From mind to brain. \emph{Annual Review of Psychology}, 53:1--25, 2002. \href{https://doi.org/10.1146/annurev.psych.53.100901.135114}{doi:10.1146/annurev.psych.53.100901.135114}.
+
+\bibitem{turner2019}
+A.~M. Turner, L. Smith, R. Shah, A. Critch, and P. Tadepalli. Optimal policies tend to seek power. \href{https://arxiv.org/abs/1912.01683}{arXiv:1912.01683}, 2019.
+
+\bibitem{turpin2023}
+M. Turpin, J. Michael, E. Perez, and S.~R. Bowman. Language models don't always say what they think: Unfaithful explanations in chain-of-thought prompting. \href{https://arxiv.org/abs/2305.04388}{arXiv:2305.04388}, 2023.
+
+\bibitem{vandecruys2020}
+S. Van~de~Cruys, K.~J. Friston, and A. Clark. Controlled optimism: Reply to {S}un and {F}irestone on the dark room problem. \emph{Trends in Cognitive Sciences}, 24(9):680--681, 2020. \href{https://doi.org/10.1016/j.tics.2020.05.012}{doi:10.1016/j.tics.2020.05.012}.
+
+\bibitem{wang2023}
+G. Wang, Y. Xie, Y. Jiang, A. Mandlekar, C. Xiao, Y. Zhu, L. Fan, and A. Anandkumar. Voyager: An open-ended embodied agent with large language models. \href{https://arxiv.org/abs/2305.16291}{arXiv:2305.16291}, 2023.
+
+\bibitem{zador2019}
+A.~M. Zador. A critique of pure learning and what artificial neural networks can learn from animal brains. \emph{Nature Communications}, 10:3770, 2019. \href{https://doi.org/10.1038/s41467-019-11786-6}{doi:10.1038/s41467-019-11786-6}.
+
+\end{thebibliography}
+\end{document}
