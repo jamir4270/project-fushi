@@ -1,0 +1,86 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=0.75in,top=0.6in,bottom=0.55in]{geometry}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{hyperref}
+
+\definecolor{fushi}{HTML}{2B3A67}
+\hypersetup{colorlinks=true, linkcolor=fushi, citecolor=fushi, urlcolor=fushi,
+  pdftitle={Can Hunger Cure Fear?}, pdfauthor={jamir4270}}
+\titleformat{\section}{\normalsize\bfseries\color{fushi}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{6pt}{2pt}
+\setlist{itemsep=0pt,topsep=1pt,parsep=0pt,leftmargin=1.4em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2.5pt}
+\pagestyle{empty}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+{\LARGE\bfseries\color{fushi} Can Hunger Cure Fear?}\\[2pt]
+{\large Surprise-gated memory, avoidance and recovery in homeostatic agents}\\[2pt]
+{\small jamir4270 \quad$\cdot$\quad Study proposal, Project Fushi \quad$\cdot$\quad December 2026}\\[-5pt]
+{\color{fushi}\rule{\textwidth}{1pt}}
+
+\section{Problem}
+An agent that remembers only surprises misjudges how common they are. An agent that avoids what hurt it never learns when the danger has passed, a trap known as the hot stove effect~\cite{denrell}. Biased memory~\cite{isele,miro} and outdated memory~\cite{lofo} have each been studied in learning agents. In a non-exhaustive search, we found no work combining them in an agent that must eat to survive. Such an agent may be forced to retry what it fears.
+
+\section{Questions and predictions}
+{\small
+\begin{tabularx}{\textwidth}{@{}lLLL@{}}
+\toprule
+ & \textbf{Question} & \textbf{Prediction} & \textbf{Evidence against} \\
+\midrule
+\textbf{RQ1} & When surprise depends on the agent's own beliefs, does its overestimate of danger correct itself? & Only partly, and less when the agent can avoid the food & Beliefs reach the true rate \\
+\addlinespace[2pt]
+\textbf{RQ2} & Does avoidance make false fear outlast false trust? & Yes when eating is a choice; no when it is forced & Both recover equally fast, or forced eating shows the same gap \\
+\addlinespace[2pt]
+\textbf{RQ3} & Does hunger break the trap, and at what cost? & Hunger speeds recovery, but severe hunger costs more lives & Recovery is no faster than without hunger \\
+\bottomrule
+\end{tabularx}}
+
+\textbf{Pilot check for RQ1.} In a minimal simulation with forced eating and a true danger of 10\%, surprise-only memory settled at a belief of 20\%. Full memory and corrected memory both settled at 10\%. The 20\% depends on how strict the surprise gate is, so the gate will be varied.
+
+\section{Method}
+\textbf{World.} A 2D gridworld with two foods. Each harms the eater with a probability of 10\% (safe) or 90\% (dangerous). One starts safe and the other dangerous. They swap midway, then swap back. This makes the two errors mirror images: one food creates false fear and the other false trust.
+
+\textbf{Agent.} Two needs, energy and integrity. It estimates danger from stored meals, then weighs energy, harm and curiosity. No neural network.
+
+\textbf{Conditions.} Nine main conditions (memory $\times$ hunger), plus three controls:
+\begin{itemize}
+  \item \textbf{Memory (3):} every meal; only surprising meals; or surprising meals plus a 5\% sample of the rest, weighted to correct the bias.
+  \item \textbf{Hunger (3):} none, mild or severe.
+  \item \textbf{Controls (3):} each memory type with forced eating and no hunger, to isolate avoidance.
+\end{itemize}
+
+\textbf{Measures.} Believed minus true danger before the first swap (RQ1). Steps until belief crosses 50\% in the right direction after each swap (RQ2, RQ3). Survival (RQ3). An agent that dies counts as not recovered.
+
+\textbf{Analysis.} At least 30 seeds per condition, shared across conditions. Report differences with 95\% bootstrap confidence intervals, and recovery as survival curves, since some agents never recover. Settings are fixed after a pilot on separate seeds.
+
+\section{Plan}
+\textbf{Week 1:} repeat the literature search; build the world.
+\textbf{Week 2:} agent, three memories and pilot; fix settings.
+\textbf{Week 3:} main runs and sensitivity to the surprise gate.
+\textbf{Week 4:} analysis and write-up.
+
+\section{Limits}
+A toy world shows that a mechanism \emph{can} work, not that it does in people or animals. ``Fear'' here means an overestimate of danger, nothing felt. Results may depend on how hunger and harm are weighed, so those weights will be varied too. This proposal was drafted with AI assistance (Claude, Anthropic).
+
+\renewcommand{\refname}{References}
+\begin{thebibliography}{9}
+\footnotesize
+\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+\bibitem{denrell} J. Denrell and J.~G. March. Adaptation as information restriction: The hot stove effect. \emph{Organization Science}, 12(5):523--538, 2001. \href{https://doi.org/10.1287/orsc.12.5.523.10092}{doi:10.1287/orsc.12.5.523.10092}.
+\bibitem{isele} D. Isele and A. Cosgun. Selective experience replay for lifelong learning. \emph{AAAI}, 2018. \href{https://arxiv.org/abs/1802.10269}{arXiv:1802.10269}.
+\bibitem{miro} O. Mir\'o L\'opez-Feliu and H. van Hoof. Correcting within-group self-selection bias in prioritized replay. \emph{EWRL}, 2026. \href{https://arxiv.org/abs/2609.25297}{arXiv:2609.25297}.
+\bibitem{lofo} A. Rahimi-Kalahroudi, J. Rajendran, I. Momennejad, H. van Seijen, and S. Chandar. Replay buffer with local forgetting for adapting to local environment changes in deep model-based reinforcement learning. \emph{CoLLAs}, 2023. \href{https://arxiv.org/abs/2303.08690}{arXiv:2303.08690}.
+\end{thebibliography}
+
+\end{document}
